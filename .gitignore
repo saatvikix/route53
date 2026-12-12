@@ -30,4 +30,4 @@ Thumbs.db
 references/
 
 #test scripts
-./backend/tests
+/backend/tests
