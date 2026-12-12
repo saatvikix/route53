@@ -49,7 +49,7 @@ class DatabaseTests(unittest.TestCase):
                           is_alias=True, alias_target='target')
         tag = HostedZoneTag(hosted_zone=self.zone, key='environment', value='test')
         change = ChangeHistory(hosted_zone=self.zone, user=self.user, action='CREATE',
-                               new_state={'values': ['192.0.2.1']})
+                               new_state={'values': ['192.0.2.1']}, resource_type="DNS_RECORD", resource_id="test-recprd-001")
         self.session.add_all([record, alias, tag, change])
         self.session.commit()
         self.assertTrue(all(x.id for x in (record, alias, tag, change)))
@@ -105,7 +105,7 @@ class DatabaseTests(unittest.TestCase):
             zone = HostedZone(user=self.user, domain_name='cascade.example', zone_type='public')
             zone.records.append(DNSRecord(record_name='x', record_type='A'))
             zone.tags.append(HostedZoneTag(key='x'))
-            zone.changes.append(ChangeHistory(user=self.user))
+            zone.changes.append(ChangeHistory(user=self.user, resource_type="DNS_RECORD",resource_id="test-record-001", action="CREATE",))
             self.session.add(zone)
             self.session.commit()
             zone_id = zone.id
