@@ -39,11 +39,6 @@ class RecordCreate(RequestSchema):
         max_length=256,
     )
 
-    @field_validator("record_name")
-    @classmethod
-    def normalize_record_name(cls, value: str) -> str:
-        return value.strip().lower().rstrip(".")
-
     @field_validator("values")
     @classmethod
     def validate_values(cls, values: list[str] | None):

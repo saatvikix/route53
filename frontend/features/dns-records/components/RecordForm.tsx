@@ -7,7 +7,8 @@ import { BreadcrumbLabel } from "@/components/layout/Breadcrumbs/labels";
 import { getZone, zonePath } from "@/features/hosted-zones/api";
 import { useZoneRequest } from "@/features/hosted-zones/useZoneRequest";
 import { createRecords, getRecord, updateRecord } from "../api";
-import { policies, recordTypes, type DnsRecord, type RecordCreate, type RecordInput, type RecordType, type RoutingPolicy } from "../types";
+import { configFields, makeRecordDraft, relativeName, toRecordInput, type RecordDraft } from "../recordDraft";
+import { policies, recordTypes, type DnsRecord, type RecordCreate, type RecordType, type RoutingPolicy } from "../types";
 
 const aliasTypes: RecordType[] = ["A", "AAAA", "CNAME"];
 const examples: Partial<Record<RecordType, string>> = {
@@ -15,76 +16,9 @@ const examples: Partial<Record<RecordType, string>> = {
   MX: "10 mail.example.net.", NS: "ns1.example.net.", PTR: "host.example.net.",
   SRV: "10 5 5060 sip.example.net.", CAA: '0 issue "ca.example.net"',
 };
-type ConfigField = { key: string; label: string; number?: boolean };
-const configFields: Partial<Record<RoutingPolicy, ConfigField[]>> = {
-  latency: [{ key: "region", label: "AWS region" }],
-  geolocation: [{ key: "continent", label: "Continent code" }, { key: "country", label: "Country code" }, { key: "subdivision", label: "Subdivision code" }],
-  geoproximity: [{ key: "region", label: "Region" }, { key: "latitude", label: "Latitude", number: true }, { key: "longitude", label: "Longitude", number: true }, { key: "bias", label: "Bias", number: true }],
-  "ip-based": [{ key: "cidr_collection", label: "CIDR collection" }, { key: "cidr_location", label: "CIDR location" }],
-  az_affinity: [{ key: "availability_zone", label: "Availability Zone" }],
-};
-interface Draft {
-  id: number; name: string; type: RecordType; policy: RoutingPolicy; identifier: string;
-  config: Record<string, unknown>; configValues: Record<string, string>; alias: boolean;
-  values: string; ttl: string; endpoint: string; region: string; target: string; evaluate: boolean;
-  health: string; protect: boolean; comment: string;
-}
-
-function relativeName(name: string, domain: string) {
-  const normalized = name.trim().toLowerCase().replace(/\.+$/, "");
-  if (normalized === domain) return "";
-  return normalized.endsWith("." + domain) ? normalized.slice(0, -(domain.length + 1)) : normalized;
-}
-function makeDraft(id: number, domain: string, record?: DnsRecord): Draft {
-  const config = record?.routing_config ?? {};
-  return {
-    id, name: relativeName(record?.record_name ?? "", domain),
-    type: record?.record_type ?? "A", policy: record?.routing_policy ?? "simple",
-    identifier: record?.differentiator ?? "", config,
-    configValues: { weight: "70", role: "PRIMARY", ...Object.fromEntries(Object.entries(config).map(([key, value]) => [key, String(value ?? "")])) },
-    alias: record?.is_alias ?? false, values: record?.values?.join("\n") ?? "", ttl: String(record?.ttl ?? 300),
-    endpoint: record?.alias_endpoint_type ?? "", region: record?.alias_region ?? "", target: record?.alias_target ?? "",
-    evaluate: record?.evaluate_target_health ?? false, health: record?.health_check_id ?? "",
-    protect: record?.is_protected ?? false, comment: record?.protection_comment ?? "",
-  };
-}
-
-function payload(draft: Draft, domain: string): RecordInput {
-  const { id, policy, configValues, alias } = draft;
-  const configuration = { ...draft.config };
-  if (policy === "weighted") {
-    const weight = Number(configValues.weight);
-    if (!configValues.weight?.trim() || !Number.isInteger(weight) || weight < 0 || weight > 255) throw new Error(`Record ${id}: enter a weight from 0 to 255.`);
-    configuration.weight = weight;
-  } else if (policy === "failover") {
-    configuration.role = configValues.role;
-  } else {
-    for (const { key, label, number } of configFields[policy] ?? []) {
-      const value = configValues[key]?.trim();
-      if (value) {
-        if (number && !Number.isFinite(Number(value))) throw new Error(`Record ${id}: enter a number for ${label}.`);
-        configuration[key] = number ? Number(value) : value;
-      } else delete configuration[key];
-    }
-  }
-  const ttl = draft.ttl.trim() ? Number(draft.ttl) : null;
-  if (!alias && ttl !== null && (!Number.isSafeInteger(ttl) || ttl < 0)) throw new Error(`Record ${id}: enter a non-negative whole number for TTL.`);
-  return {
-    record_name: relativeName(draft.name, domain), record_type: draft.type, routing_policy: policy,
-    differentiator: policy === "simple" ? null : draft.identifier.trim() || null,
-    routing_config: policy === "simple" || !Object.keys(configuration).length ? null : configuration,
-    is_alias: alias, values: alias ? null : draft.values.split(/\r?\n/).map(value => value.trim()).filter(Boolean), ttl: alias ? null : ttl,
-    alias_endpoint_type: alias ? draft.endpoint.trim() || null : null,
-    alias_region: alias ? draft.region.trim() || null : null,
-    alias_target: alias ? draft.target.trim() || null : null,
-    evaluate_target_health: alias ? draft.evaluate : null,
-    health_check_id: draft.health.trim() || null,
-  };
-}
-
 function Fields({ draft, index, domain, edit, locked, busy, change, remove }: {
-  draft: Draft; index: number; domain: string; edit: boolean; locked: boolean;
-  busy: boolean; change: (patch: Partial<Draft>) => void; remove?: () => void;
+  draft: RecordDraft; index: number; domain: string; edit: boolean; locked: boolean;
+  busy: boolean; change: (patch: Partial<RecordDraft>) => void; remove?: () => void;
 }) {
   function input(label: string, value: string, onChange: (value: string) => void, placeholder?: string) {
     return <FormField label={label}><Input value={value} disabled={busy} placeholder={placeholder} onChange={({ detail }) => onChange(detail.value)} /></FormField>;
@@ -163,7 +97,7 @@ function Fields({ draft, index, domain, edit, locked, busy, change, remove }: {
 
 function Editor({ zoneId, domain, record }: { zoneId: string; domain: string; record?: DnsRecord }) {
   const router = useRouter();
-  const [drafts, setDrafts] = useState(() => [makeDraft(1, domain, record)]);
+  const [drafts, setDrafts] = useState(() => [makeRecordDraft(1, domain, record)]);
   const count = useRef(2);
   const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
@@ -178,10 +112,16 @@ function Editor({ zoneId, domain, record }: { zoneId: string; domain: string; re
     setBusy(true);
     setError("");
     try {
-      const entries: RecordCreate[] = drafts.map(draft => ({ ...payload(draft, domain),
-        is_protected: draft.protect, protection_comment: draft.protect ? draft.comment.trim() || null : null }));
-      if (record) await updateRecord(zoneId, record.id, payload(drafts[0], domain));
-      else await createRecords(zoneId, entries);
+      if (record) {
+        await updateRecord(zoneId, record.id, toRecordInput(drafts[0]));
+      } else {
+        const entries: RecordCreate[] = drafts.map(draft => ({
+          ...toRecordInput(draft),
+          is_protected: draft.protect,
+          protection_comment: draft.protect ? draft.comment.trim() || null : null,
+        }));
+        await createRecords(zoneId, entries);
+      }
       router.push(back + "?result=" + (record ? "record-updated" : "records-created"));
       return;
     } catch (error) {
@@ -208,7 +148,7 @@ function Editor({ zoneId, domain, record }: { zoneId: string; domain: string; re
           remove={drafts.length > 1 ? () => setDrafts(current => current.filter(item => item.id !== draft.id)) : undefined} />)}
         {!record && <Box textAlign="right"><Button formAction="none" disabled={busy || drafts.length >= 100} onClick={() => {
           const id = count.current++;
-          setDrafts(current => [...current, makeDraft(id, domain)]);
+          setDrafts(current => [...current, makeRecordDraft(id, domain)]);
         }}>Add another record</Button></Box>}
       </SpaceBetween>
     </Form>

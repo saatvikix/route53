@@ -3,13 +3,17 @@ export class ApiError extends Error {
 }
 const base = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const headers = new Headers(options?.headers);
+  if (typeof options?.body === "string" && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
   let response: Response;
   try {
     response = await fetch(base + path, {
       cache: "no-store",
       credentials: "include",
       ...options,
-      headers: options?.body ? { "Content-Type": "application/json" } : undefined,
+      headers,
     });
   } catch (error) {
     if (options?.signal?.aborted) throw error;
