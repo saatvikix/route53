@@ -16,5 +16,5 @@ class PaginatedResponse(BaseModel, Generic[T]):
     page_size : int 
     total_pages : int 
 
-class MessageRespnse(BaseModel):
-    message : str
+class MessageResponse(ORMResponse):
+    message: str

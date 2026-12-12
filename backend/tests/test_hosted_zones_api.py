@@ -39,6 +39,19 @@ class HostedZoneAPITests(unittest.TestCase):
         self.client.__enter__()
         self.addCleanup(self.client.__exit__, None, None, None)
 
+        response = self.client.post(
+            "/api/auth/login",
+            json={
+                "account_name": "Demo Account"
+            },
+        )
+
+        self.assertEqual(
+            response.status_code,
+            200,
+            response.text,
+        )
+
     def create(self, domain='example.com', **fields):
         response = self.client.post('/api/zones', json={'domain_name': domain, **fields})
         self.assertEqual(response.status_code, 201, response.text)

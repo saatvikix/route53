@@ -9,6 +9,7 @@ from app.core.enums import RecordType, ZoneType
 from app.modules.hosted_zones.models import HostedZone
 from app.modules.dns_records.models import DNSRecord
 from app.modules.tags.models import HostedZoneTag
+from app.modules.change_history.service import add_change
 
 from app.modules.hosted_zones.schemas import (
     HostedZoneCreate,
@@ -242,6 +243,7 @@ def create_zone(
 
 
 # Update a hosted zone
+
 def update_zone(
     db: Session,
     user_id: str,
@@ -253,10 +255,44 @@ def update_zone(
 
     updates = data.model_dump(exclude_unset=True)
 
-    for field, value in updates.items():
-        setattr(zone, field, value)
+    previous_state = {
+        field: getattr(zone, field)
+        for field in updates
+    }
+
+    was_enabled = zone.change_history_enabled
 
     try:
+        for field, value in updates.items():
+            setattr(zone, field, value)
+
+        db.flush()
+
+        if updates and (
+            was_enabled or zone.change_history_enabled
+        ):
+            add_change(
+                db=db,
+                zone_id=zone.id,
+                user_id=user_id,
+                resource_type="HOSTED_ZONE",
+                resource_id=zone.id,
+                action="UPDATE",
+                previous_state={
+                    field: (
+                        value.value
+                        if hasattr(value, "value")
+                        else value
+                    )
+                    for field, value in previous_state.items()
+                },
+                new_state=data.model_dump(
+                    exclude_unset=True,
+                    mode="json",
+                ),
+                force=True,
+            )
+
         db.commit()
 
     except Exception:

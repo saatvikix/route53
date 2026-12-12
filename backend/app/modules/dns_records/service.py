@@ -12,6 +12,12 @@ from app.core.enums import RecordType, RoutingPolicy
 from app.modules.dns_records.models import DNSRecord
 
 from app.modules.hosted_zones.service import get_zone
+from app.modules.change_history.service import add_change
+
+def record_snapshot(record):
+    return RecordResponse.model_validate(
+        record
+    ).model_dump(mode="json")
 
 from app.modules.dns_records.schemas import (
     RecordCreate,
@@ -316,13 +322,16 @@ def prepare_record_data(
 
 
 # Insert a record without committing
+
 def insert_record(
     db: Session,
     zone,
     data: RecordCreate,
 ):
 
-    payload = prepare_record_data(db, zone, data)
+    payload = prepare_record_data(
+        db, zone, data
+    )
 
     record = DNSRecord(
         hosted_zone_id=zone.id,
@@ -331,6 +340,16 @@ def insert_record(
 
     db.add(record)
     db.flush()
+
+    add_change(
+        db=db,
+        zone_id=zone.id,
+        user_id=zone.user_id,
+        resource_type="DNS_RECORD",
+        resource_id=record.id,
+        action="CREATE",
+        new_state=record_snapshot(record),
+    )
 
     return record
 
@@ -388,6 +407,7 @@ def create_records_batch(
 
 
 # Update an existing record
+
 def update_record(
     db: Session,
     user_id: str,
@@ -455,9 +475,26 @@ def update_record(
                 detail="Cannot rename or change the type of a default record",
             )
 
+    # Capture the record before modification.
+    previous_state = record_snapshot(record)
+
     try:
         for field, value in validated_payload.items():
             setattr(record, field, value)
+
+        db.flush()
+
+        # Record the modification in change history.
+        add_change(
+            db=db,
+            zone_id=zone_id,
+            user_id=user_id,
+            resource_type="DNS_RECORD",
+            resource_id=record.id,
+            action="UPDATE",
+            previous_state=previous_state,
+            new_state=record_snapshot(record),
+        )
 
         db.commit()
 
@@ -469,6 +506,7 @@ def update_record(
 
 
 # Enable or disable record protection
+
 def update_record_protection(
     db: Session,
     user_id: str,
@@ -481,10 +519,29 @@ def update_record_protection(
         db, user_id, zone_id, record_id
     )
 
-    record.is_protected = data.is_protected
-    record.protection_comment = data.protection_comment
+    previous_state = record_snapshot(record)
 
     try:
+        record.is_protected = data.is_protected
+        record.protection_comment = data.protection_comment
+
+        db.flush()
+
+        add_change(
+            db=db,
+            zone_id=zone_id,
+            user_id=user_id,
+            resource_type="DNS_RECORD",
+            resource_id=record.id,
+            action=(
+                "ENABLE_PROTECTION"
+                if data.is_protected
+                else "DISABLE_PROTECTION"
+            ),
+            previous_state=previous_state,
+            new_state=record_snapshot(record),
+        )
+
         db.commit()
 
     except Exception:
@@ -492,6 +549,7 @@ def update_record_protection(
         raise
 
     return record
+
 
 
 # Delete a DNS record
@@ -521,6 +579,16 @@ def delete_record(
         )
 
     try:
+        add_change(
+            db=db,
+            zone_id=zone_id,
+            user_id=user_id,
+            resource_type="DNS_RECORD",
+            resource_id=record.id,
+            action="DELETE",
+            previous_state=record_snapshot(record),
+        )
+
         db.delete(record)
         db.commit()
 
