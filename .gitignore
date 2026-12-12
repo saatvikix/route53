@@ -28,3 +28,6 @@ Thumbs.db
 
 # Private UI references
 references/
+
+#test scripts
+./backend/tests
