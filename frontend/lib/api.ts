@@ -1,7 +1,7 @@
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
-const base = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/+$/, "");
+const base = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/+$/, "");
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const headers = new Headers(options?.headers);
   if (typeof options?.body === "string" && !headers.has("Content-Type")) {
