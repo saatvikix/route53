@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.database import init_db, engine
 from app.core.seed import seed_database
 from app.modules.hosted_zones.router import router as hosted_zones_router
+from app.modules.dns_records.router import router as dns_records_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -28,6 +29,7 @@ app = FastAPI(
 )
 
 app.include_router(hosted_zones_router)
+app.include_router(dns_records_router)
 
 allowed_origins = [
     origin.strip()

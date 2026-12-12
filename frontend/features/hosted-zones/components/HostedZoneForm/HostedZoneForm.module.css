@@ -1,0 +1,15 @@
+.form {
+  max-width: 1100px;
+  margin-inline: auto;
+}
+
+.tagRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .tagRow { grid-template-columns: 1fr; }
+}

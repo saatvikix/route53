@@ -1,5 +1,6 @@
-import SectionPage from "@/components/SectionPage";
+import HostedZonesTable from "@/features/hosted-zones/components/HostedZonesTable/HostedZonesTable";
 
-export default function Page() {
-  return <SectionPage title="Hosted zones" />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
+  const { result } = await searchParams;
+  return <HostedZonesTable deleted={result === "deleted"} />;
 }
