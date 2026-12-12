@@ -1,42 +1,47 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Alert, Box, Button, ColumnLayout, Flashbar, Header, Modal, Pagination, SpaceBetween, Table } from "@cloudscape-design/components";
-import { updateZone } from "../api";
+import { Alert, Box, Button, Header, Modal, Pagination, SpaceBetween, Table } from "@cloudscape-design/components";
 import { listChanges, type Change } from "../apiExtras";
 import { useZoneRequest } from "../useZoneRequest";
+import styles from "./ZoneHistory.module.css";
 
-export default function ZoneHistory({ zoneId, enabled }: { zoneId: string; enabled: boolean }) {
+function fieldName(key: string) {
+  return key.replaceAll("_", " ").replace(/^./, char => char.toUpperCase());
+}
+
+function SnapshotValue({ value }: { value: unknown }) {
+  if (value === undefined) return <>—</>;
+  if (value === null) return <>Not set</>;
+  if (typeof value === "boolean") return <>{value ? "Yes" : "No"}</>;
+  if (Array.isArray(value)) return value.length ? <ul>{value.map((item, index) =>
+    <li key={index}><SnapshotValue value={item} /></li>)}</ul> : <>None</>;
+  if (typeof value === "object") return <dl>{Object.entries(value).map(([key, item]) =>
+    <div key={key}><dt>{fieldName(key)}</dt><dd><SnapshotValue value={item} /></dd></div>)}</dl>;
+  return <>{value === "" ? "Empty" : String(value)}</>;
+}
+
+export default function ZoneHistory({ zoneId }: { zoneId: string }) {
   const [page, setPage] = useState(1);
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState("");
-  const [notice, setNotice] = useState("");
   const [selected, setSelected] = useState<Change>();
   const load = useCallback((signal: AbortSignal) => listChanges(zoneId, page, signal), [zoneId, page]);
   const { data, error, loading, refresh } = useZoneRequest(load);
   const pages = Math.max(1, data?.total_pages ?? page);
 
-  async function toggle() {
-    setBusy(true);
-    setFailure("");
-    try {
-      await updateZone(zoneId, { change_history_enabled: !enabled });
-      setNotice(enabled ? "Change history disabled." : "Change history enabled.");
-      setPage(1);
-    } catch (error) { setFailure((error as Error).message); }
-    finally { setBusy(false); }
-  }
+  const fields = selected ? [...new Set([
+    ...Object.keys(selected.previous_state ?? {}),
+    ...Object.keys(selected.new_state ?? {}),
+  ])].map(key => {
+    const before = selected.previous_state?.[key];
+    const after = selected.new_state?.[key];
+    return { key, before, after, changed: JSON.stringify(before) !== JSON.stringify(after) };
+  }).sort((a, b) => Number(b.changed) - Number(a.changed)) : [];
 
   return <SpaceBetween size="m">
-    {notice && <Flashbar items={[{ type: "success", content: notice, dismissible: true, onDismiss: () => setNotice("") }]} />}
-    {failure && <Alert type="error">{failure}</Alert>}
     {error && <Alert type="error" action={<Button onClick={refresh}>Retry</Button>}>{error}</Alert>}
     <Table items={data?.items ?? []} trackBy="id" loading={loading} loadingText="Loading history"
-      header={<Header variant="h2" description="Changes made before history was enabled are unavailable. INSYNC is a simulated status."
-        actions={<SpaceBetween direction="horizontal" size="xs">
-          <Button iconName="refresh" ariaLabel="Refresh change history" onClick={refresh} />
-          <Button variant={enabled ? "normal" : "primary"} disabled={loading} loading={busy} onClick={toggle}>{enabled ? "Disable history" : "Enable history"}</Button>
-        </SpaceBetween>}>Change history · {enabled ? "Enabled" : "Disabled"}</Header>}
+      header={<Header variant="h2" description="History records changes made while this zone is on Advanced. INSYNC is a simulated status. This console does not automatically expire history."
+        actions={<Button iconName="refresh" ariaLabel="Refresh change history" onClick={refresh} />}>Change history</Header>}
       pagination={<Pagination currentPageIndex={Math.min(page, pages)} pagesCount={pages}
         onChange={({ detail }) => setPage(detail.currentPageIndex)} />}
       columnDefinitions={[
@@ -49,11 +54,18 @@ export default function ZoneHistory({ zoneId, enabled }: { zoneId: string; enabl
       ]}
       empty={<Box textAlign="center" padding="m">No changes to display.</Box>} />
     {selected && <Modal visible size="large" header={`${selected.action} · ${selected.resource_type}`} onDismiss={() => setSelected(undefined)}>
-      <ColumnLayout columns={2}>
-        {[["Before", selected.previous_state], ["After", selected.new_state]].map(([label, state]) =>
-          <div key={String(label)}><Header variant="h3">{String(label)}</Header>
-            <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{state ? JSON.stringify(state, null, 2) : "—"}</pre></div>)}
-      </ColumnLayout>
+      <SpaceBetween size="s">
+        {selected.action === "CREATE" && <Box>Resource created. There is no previous state.</Box>}
+        {selected.action === "DELETE" && <Box>Resource deleted. There is no new state.</Box>}
+        <Table variant="embedded" ariaLabels={{ tableLabel: "Change comparison" }} items={fields} trackBy="key" wrapLines
+          columnDefinitions={[
+            { id: "field", header: "Field", isRowHeader: true, cell: item => <>
+              {fieldName(item.key)}{item.changed && <span className={styles.changed}>Changed</span>}
+            </> },
+            { id: "before", header: "Before", cell: item => <div className={styles.value} data-changed={item.changed}><SnapshotValue value={item.before} /></div> },
+            { id: "after", header: "After", cell: item => <div className={styles.value} data-changed={item.changed}><SnapshotValue value={item.after} /></div> },
+          ]} empty={<Box>No snapshot fields are available for this change.</Box>} />
+      </SpaceBetween>
     </Modal>}
   </SpaceBetween>;
 }

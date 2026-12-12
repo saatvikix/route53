@@ -27,4 +27,4 @@ export interface ZoneList {
   total_pages: number;
 }
 export type NewZone = Pick<Zone, "domain_name" | "description" | "zone_type" | "tier"> & { tags: Tag[] };
-export type ZoneUpdate = Partial<Pick<ZoneDetail, "description" | "tier" | "change_history_enabled">>;
+export type ZoneUpdate = Partial<Pick<ZoneDetail, "description" | "tier">>;

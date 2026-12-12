@@ -1,9 +1,11 @@
 
 from math import ceil
 
+from fastapi import HTTPException
 from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
+from app.core.enums import ZoneTier
 from app.modules.change_history.models import ChangeHistory
 
 from app.modules.change_history.schemas import (
@@ -23,7 +25,6 @@ def add_change(
     action: str,
     previous_state: dict | None = None,
     new_state: dict | None = None,
-    force: bool = False,
 ):
 
     zone = db.get(HostedZone, zone_id)
@@ -31,7 +32,7 @@ def add_change(
     if zone is None:
         return
 
-    if not zone.change_history_enabled and not force:
+    if zone.tier != ZoneTier.ADVANCED:
         return
 
     change = ChangeHistory(
@@ -58,7 +59,9 @@ def list_changes(
 
     from app.modules.hosted_zones.service import get_zone
 
-    get_zone(db, user_id, zone_id)
+    zone = get_zone(db, user_id, zone_id)
+    if zone.tier != ZoneTier.ADVANCED:
+        raise HTTPException(status_code=403, detail="Change history requires the Advanced tier")
 
     conditions = [
         ChangeHistory.hosted_zone_id == zone_id

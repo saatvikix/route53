@@ -87,24 +87,18 @@
     color: #5f6670;
 }
 
-.passwordRow {
+.passwordVisibility {
     display: flex;
-    align-items: stretch;
+    align-items: center;
     gap: 8px;
-}
-
-.passwordRow input {
-    flex: 1;
-}
-
-.showButton {
-    padding: 0 10px;
-    border: 1px solid #87919d;
-    border-radius: 3px;
-    background: #ffffff;
-    color: #23262b;
+    margin: 0 0 14px;
+    font-size: 13px;
     cursor: pointer;
-    font-size: 12px;
+}
+
+.passwordVisibility input {
+    margin: 0;
+    accent-color: #385cc5;
 }
 
 .primaryButton,
@@ -144,8 +138,7 @@
     border: 1px solid #87919d;
 }
 
-.secondaryButton:hover,
-.showButton:hover {
+.secondaryButton:hover {
     background: #f2f3f5;
 }
 

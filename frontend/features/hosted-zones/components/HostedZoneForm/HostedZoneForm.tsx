@@ -9,6 +9,10 @@ import styles from "./HostedZoneForm.module.css";
 
 const maxTags = 50;
 
+function FieldInfo({ label, children }: { label: string; children: React.ReactNode }) {
+  return <Popover triggerType="text" header={label} dismissButton={false} content={children}>Info</Popover>;
+}
+
 function validateTags(tags: Tag[]) {
   const keys = tags.map(tag => tag.key.trim());
   const counts = new Map<string, number>();
@@ -62,7 +66,7 @@ export default function HostedZoneForm({ zone }: { zone?: ZoneDetail }) {
   }
 
   return (
-    <form onSubmit={submit} className={styles.form}>
+    <form onSubmit={submit}>
       <Form header={<Header variant="h1" info={!zone && <Popover triggerType="text" header="Hosted zones" dismissButton={false}
         content="A hosted zone groups DNS records for a domain and its subdomains.">Info</Popover>}>
         {zone ? `Edit ${zone.domain_name}` : "Create hosted zone"}
@@ -72,44 +76,51 @@ export default function HostedZoneForm({ zone }: { zone?: ZoneDetail }) {
           <Button formAction="none" variant="link" disabled={pending} onClick={() => router.push(cancelPath)}>Cancel</Button>
           <Button formAction="submit" variant="primary" loading={pending}>{zone ? "Save changes" : "Create hosted zone"}</Button>
         </SpaceBetween>}>
-        <SpaceBetween size="l">
+        <SpaceBetween size="xl">
           <Container header={<Header variant="h2"
             description="A hosted zone is a container that holds information about how you want to route traffic for a domain, such as example.com, and its subdomains.">Hosted zone configuration</Header>}>
-            <SpaceBetween size="m">
+            <div className={styles.configuration}><SpaceBetween size="l">
               {zone ? <ColumnLayout columns={3} variant="text-grid">
                 <div><Box variant="awsui-key-label">Hosted zone ID</Box>{zone.id}</div>
                 <div><Box variant="awsui-key-label">Type</Box>{zone.zone_type === "public" ? "Public" : "Private"}</div>
                 <div><Box variant="awsui-key-label">Record count</Box>{zone.record_count}</div>
-              </ColumnLayout> : <FormField label="Domain name" description="Enter the domain you want this hosted zone to serve."
+              </ColumnLayout> : <FormField stretch label="Domain name" description="This is the name of the domain that you want to route traffic for."
+                info={<FieldInfo label="Domain name">Enter the domain or subdomain you want this zone to serve.</FieldInfo>}
                 errorText={validated && invalidDomain ? "Enter a valid domain name, such as example.com." : undefined}
-                constraintText="Use up to 253 characters. Labels can contain letters, digits, and hyphens.">
+                constraintText="Use up to 253 characters, including dots. Each label can contain up to 63 letters, digits, or hyphens and must begin and end with a letter or digit.">
                 <Input autoComplete={false} placeholder="example.com" value={domain} disabled={pending} onChange={({ detail }) => setDomain(detail.value)} nativeInputAttributes={{ maxLength: 253 }} />
               </FormField>}
-              <FormField label={<>Description <i>– optional</i></>} description="Distinguish this zone from others with the same domain name."
-                constraintText={`${description.length}/256 characters`}>
+              <FormField stretch label={<>Description <i>– optional</i></>} description="This value lets you distinguish hosted zones that have the same name."
+                info={<FieldInfo label="Description">Add a short note about what this hosted zone is used for.</FieldInfo>}
+                constraintText={`The description can have up to 256 characters. ${description.length}/256`}>
                 <Textarea placeholder="This hosted zone is used for…" value={description} disabled={pending} onChange={({ detail }) => setDescription(detail.value.slice(0, 256))} />
               </FormField>
               {!zone && <>
-                <FormField label="Type" description="The type indicates whether you want to route traffic on the internet or in an Amazon VPC.">
+                <FormField stretch label="Type" description="The type indicates whether you want to route traffic on the internet or in an Amazon VPC."
+                  info={<FieldInfo label="Hosted zone type">Choose where the selected zone is intended to resolve DNS queries.</FieldInfo>}>
                   <Tiles columns={2} value={type} onChange={({ detail }) => setType(detail.value as ZoneType)} items={[
-                    { value: "public", label: "Public hosted zone", description: "Resolves DNS queries over the internet.", disabled: pending },
-                    { value: "private", label: "Private hosted zone", description: "Intended for DNS queries within an Amazon VPC.", disabled: pending },
+                    { value: "public", label: "Public hosted zone", description: "A public hosted zone determines how traffic is routed on the internet.", disabled: pending },
+                    { value: "private", label: "Private hosted zone", description: "A private hosted zone determines how traffic is routed within an Amazon VPC.", disabled: pending },
                   ]} />
                 </FormField>
                 {type === "private" && <Alert type="info">VPC associations are unavailable in this console.</Alert>}
               </>}
-              <div id="tier"><FormField label="Tier" description="Choose the tier for this hosted zone. Advanced offers additional features to protect your hosted zone from risky changes">
+              <div id="tier"><FormField stretch label="Tier" description="Choose the tier for this hosted zone."
+                info={<FieldInfo label="Hosted zone tier">Advanced hosted zones include change history.</FieldInfo>}>
                 <Tiles columns={2} value={tier} onChange={({ detail }) => setTier(detail.value as ZoneTier)} items={[
-                  { value: "standard", label: "Standard", description: "Base tier for DNS management, with record protection and name server integrity checks in AWS.", disabled: pending },
-                  { value: "advanced", label: "Advanced", description: "Adds deletion guardrails and extended change history in AWS.", disabled: pending },
+                  { value: "standard", label: "Standard", description: <span className={styles.tierFeatures}>Manage records for your domain and its subdomains.
+                    <span>• DNS record management</span><span>• Record protection</span></span>, disabled: pending },
+                  { value: "advanced", label: "Advanced", description: <span className={styles.tierFeatures}>Adds visibility into hosted zone changes.
+                    <span>• Includes Standard features</span><span>• Automatic change history</span></span>, disabled: pending },
                 ]} />
               </FormField></div>
-            </SpaceBetween>
+            </SpaceBetween></div>
           </Container>
-          <Container header={<Header variant="h2" description="Use tags to organize and identify hosted zones.">Tags</Header>}>
+          <Container header={<Header variant="h2" description="Apply tags to hosted zones to help organize and identify them."
+            info={<FieldInfo label="Tags">A tag has a unique key and an optional value.</FieldInfo>}>Tags</Header>}>
             <SpaceBetween size="m">
               {zone ? (zone.tags.length ? zone.tags.map(tag => <div key={tag.id}>{tag.key}: {tag.value || "—"}</div>) : "No tags") : <>
-                {!tags.length && <Box color="text-body-secondary">No tags associated with this hosted zone.</Box>}
+                {!tags.length && <Box color="text-body-secondary">No tags associated with this resource.</Box>}
                 {tags.map((tag, index) => <div className={styles.tagRow} key={tag.id}>
                   <FormField label="Key" errorText={validatedTags.includes(tag.id) ? tagErrors[index] : undefined}><Input ariaLabel={`Tag ${index + 1} key`} value={tag.key} disabled={pending} nativeInputAttributes={{ maxLength: 128 }} onChange={({ detail }) => updateTag(tag.id, "key", detail.value)} /></FormField>
                   <FormField label={<>Value <i>– optional</i></>}><Input ariaLabel={`Tag ${index + 1} value`} value={tag.value} disabled={pending} nativeInputAttributes={{ maxLength: 256 }} onChange={({ detail }) => updateTag(tag.id, "value", detail.value)} /></FormField>
@@ -122,7 +133,7 @@ export default function HostedZoneForm({ zone }: { zone?: ZoneDetail }) {
                   const id = nextTagId.current++;
                   setTags(current => [...current, { id, key: "", value: "" }]);
                 }}>Add tag</Button>
-                <Box color="text-body-secondary">You can add upto {maxTags - tags.length} more tags</Box>
+                <Box color="text-body-secondary">You can add up to {maxTags - tags.length} more tags.</Box>
               </>}
             </SpaceBetween>
           </Container>

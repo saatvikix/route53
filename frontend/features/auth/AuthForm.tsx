@@ -260,48 +260,20 @@ export default function AuthForm({
                                 Password
                             </label>
 
-                            <div className={styles.passwordRow}>
-
-                                <input
-                                    id="password"
-                                    type={
-                                        showPassword
-                                            ? "text"
-                                            : "password"
-                                    }
-                                    value={password}
-                                    maxLength={128}
-                                    autoComplete={
-                                        signup
-                                            ? "new-password"
-                                            : "current-password"
-                                    }
-                                    placeholder="Enter password"
-                                    required
-                                    disabled={busy}
-                                    onChange={(event) => {
-                                        setPassword(
-                                            event.target.value
-                                        );
-                                        setError("");
-                                    }}
-                                />
-
-                                <button
-                                    type="button"
-                                    className={styles.showButton}
-                                    onClick={() =>
-                                        setShowPassword(
-                                            value => !value
-                                        )
-                                    }
-                                >
-                                    {showPassword
-                                        ? "Hide"
-                                        : "Show"}
-                                </button>
-
-                            </div>
+                            <input
+                                id="password"
+                                type={showPassword ? "text" : "password"}
+                                value={password}
+                                maxLength={128}
+                                autoComplete={signup ? "new-password" : "current-password"}
+                                placeholder="Enter password"
+                                required
+                                disabled={busy}
+                                onChange={(event) => {
+                                    setPassword(event.target.value);
+                                    setError("");
+                                }}
+                            />
 
                             {signup && (
 
@@ -345,6 +317,12 @@ export default function AuthForm({
                             </div>
 
                         )}
+
+                        <label className={styles.passwordVisibility}>
+                            <input type="checkbox" checked={showPassword}
+                                onChange={(event) => setShowPassword(event.target.checked)} />
+                            Show password
+                        </label>
 
                         <button
                             type="submit"

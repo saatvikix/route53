@@ -9,3 +9,6 @@
   flex: 1 1 280px;
   min-width: 0;
 }
+.actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.resourceLink, .resourceLink:visited { color: #25262a; text-decoration-color: #777d8a; text-underline-offset: 3px; }
+.resourceLink:hover { color: #254795; text-decoration-color: currentColor; }

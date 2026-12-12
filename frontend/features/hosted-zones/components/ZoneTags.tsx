@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useRef, useState, type FormEvent } from "react";
-import { Alert, Box, Button, Flashbar, FormField, Header, Input, Modal, SpaceBetween, Table } from "@cloudscape-design/components";
+import { Alert, Box, Button, FormField, Header, Input, Modal, SpaceBetween, Table } from "@cloudscape-design/components";
+import Notifications from "@/components/Notifications";
 import { addTag, editTag, listTags, removeTag, type ZoneTag } from "../apiExtras";
 import { useZoneRequest } from "../useZoneRequest";
 
@@ -46,7 +47,7 @@ export default function ZoneTags({ zoneId }: { zoneId: string }) {
   }
   const title = mode === "add" ? "Add tag" : mode === "edit" ? "Edit tag value" : "Delete tag";
   return <SpaceBetween size="m">
-    {notice && <Flashbar items={[{ type: "success", content: notice, dismissible: true, onDismiss: () => setNotice("") }]} />}
+    {notice && <Notifications items={[{ type: "success", content: notice, dismissible: true, onDismiss: () => setNotice("") }]} />}
     {error && <Alert type="error" action={<Button onClick={refresh}>Retry</Button>}>{error}</Alert>}
     <Table items={data ?? []} trackBy="id" loading={loading} loadingText="Loading tags"
       header={<Header variant="h2" counter={data ? `(${data.length}/50)` : undefined}

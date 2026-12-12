@@ -8,6 +8,7 @@ import Breadcrumbs from "../Breadcrumbs/Breadcrumbs";
 import { BreadcrumbLabelProvider } from "../Breadcrumbs/labels";
 import Footer from "../Footer/Footer";
 import ConsoleTheme from "./ConsoleTheme";
+import { ContextPanelSlots } from "./ContextPanel";
 import styles from "./ConsoleLayout.module.css";
 
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
@@ -21,16 +22,21 @@ export default function ConsoleLayout({ children }: { children: React.ReactNode 
   return <BreadcrumbLabelProvider><div className={styles.shell}>
     <ConsoleTheme />
     <TopBar />
-    <div className={styles.trail}>
-      <button aria-label="Toggle Route 53 navigation" aria-controls="service-navigation" className={styles.toggle} onClick={toggle}><Icon name="side-bar" /></button>
-      <Breadcrumbs />
-    </div>
-    <div className={styles.workspace} data-open={sidebarOpen ?? undefined}>
-      <aside id="service-navigation"><Sidebar close={() => setSidebar(false)} onNavigate={() => {
-        if (window.matchMedia("(max-width: 760px)").matches) setSidebar(false);
-      }} /></aside>
-      <main>{children}</main>
-    </div>
+    <ContextPanelSlots key={pathname}>{(toolbar, panel) => <>
+      <div className={styles.trail}>
+        <button aria-label="Toggle Route 53 navigation" aria-controls="service-navigation" className={styles.toggle}
+          data-sidebar={sidebarOpen ?? "auto"} onClick={toggle}><Icon name="side-bar" /></button>
+        <Breadcrumbs />
+        <div ref={toolbar} className={styles.utilities} />
+      </div>
+      <div className={styles.workspace} data-open={sidebarOpen ?? undefined}>
+        <aside className={styles.sidebar} id="service-navigation"><Sidebar close={() => setSidebar(false)} onNavigate={() => {
+          if (window.matchMedia("(max-width: 760px)").matches) setSidebar(false);
+        }} /></aside>
+        <main>{children}</main>
+        <div ref={panel} className={styles.panelSlot} />
+      </div>
+    </>}</ContextPanelSlots>
     <Footer />
   </div></BreadcrumbLabelProvider>;
 }

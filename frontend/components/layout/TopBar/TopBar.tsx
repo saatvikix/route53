@@ -40,7 +40,7 @@ export default function TopBar() {
     )}</div>
     <button popoverTarget="region" className={styles.region}>Global <Icon name="caret-down-filled" size="small" /></button>
     <div id="region" popover="auto" className={styles.panel}><h3>Region</h3>Route 53 is a global service.</div>
-    <button popoverTarget="account" className={styles.account}><strong>{account.account_name} ({account.account_id}) ▾</strong><span>Demo Operator</span></button>
+    <button popoverTarget="account" className={styles.account}><strong>{account.account_name} ({account.account_id}) ▾</strong><span>{account.account_name}</span></button>
     <div id="account" popover="auto" className={styles.panel}>
       <h3>Free plan status</h3>
       <div className={styles.stats}><div>Credits remaining<b>{account.credits_remaining.toFixed(2)} USD</b></div><div>Days remaining<b>{account.days_remaining ?? "—"}</b></div></div>

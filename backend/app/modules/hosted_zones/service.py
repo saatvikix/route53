@@ -2,10 +2,11 @@
 from math import ceil
 
 from fastapi import HTTPException
+from fastapi.encoders import jsonable_encoder
 from sqlalchemy import select, func, or_
 from sqlalchemy.orm import Session
 
-from app.core.enums import RecordType, ZoneType
+from app.core.enums import RecordType, ZoneTier, ZoneType
 from app.modules.hosted_zones.models import HostedZone
 from app.modules.dns_records.models import DNSRecord
 from app.modules.tags.models import HostedZoneTag
@@ -91,7 +92,7 @@ def get_zone_details(
         **base_response.model_dump(),
         query_log_enabled=zone.query_log_enabled,
         query_log_destination=zone.query_log_destination,
-        change_history_enabled=zone.change_history_enabled,
+        change_history_enabled=zone.tier == ZoneTier.ADVANCED,
         name_servers=ns_record.values if ns_record else [],
         tags=zone.tags,
     )
@@ -216,6 +217,7 @@ def create_zone(
             domain_name=data.domain_name,
             zone_type=data.zone_type,
             tier=data.tier,
+            change_history_enabled=data.tier == ZoneTier.ADVANCED,
             description=data.description,
         )
 
@@ -232,6 +234,19 @@ def create_zone(
                     value=tag.value,
                 )
             )
+
+        add_change(
+            db=db,
+            zone_id=zone.id,
+            user_id=user_id,
+            resource_type="HOSTED_ZONE",
+            resource_id=zone.id,
+            action="CREATE",
+            new_state={
+                **data.model_dump(mode="json", exclude={"tags"}),
+                "change_history_enabled": zone.change_history_enabled,
+            },
+        )
 
         db.commit()
 
@@ -254,23 +269,26 @@ def update_zone(
     zone = get_zone(db, user_id, zone_id)
 
     updates = data.model_dump(exclude_unset=True)
-
-    previous_state = {
-        field: getattr(zone, field)
-        for field in updates
-    }
-
-    was_enabled = zone.change_history_enabled
+    enables_history = updates.get("tier", zone.tier) == ZoneTier.ADVANCED
+    requested_history = updates.pop("change_history_enabled", enables_history)
+    if requested_history != enables_history:
+        raise HTTPException(
+            status_code=422,
+            detail="Change history is enabled automatically for Advanced hosted zones only",
+        )
+    previous_state = {field: getattr(zone, field) for field in updates}
+    if enables_history != (zone.tier == ZoneTier.ADVANCED):
+        previous_state["change_history_enabled"] = not enables_history
+        updates["change_history_enabled"] = enables_history
 
     try:
         for field, value in updates.items():
             setattr(zone, field, value)
+        zone.change_history_enabled = enables_history
 
         db.flush()
 
-        if updates and (
-            was_enabled or zone.change_history_enabled
-        ):
+        if updates and enables_history:
             add_change(
                 db=db,
                 zone_id=zone.id,
@@ -278,19 +296,8 @@ def update_zone(
                 resource_type="HOSTED_ZONE",
                 resource_id=zone.id,
                 action="UPDATE",
-                previous_state={
-                    field: (
-                        value.value
-                        if hasattr(value, "value")
-                        else value
-                    )
-                    for field, value in previous_state.items()
-                },
-                new_state=data.model_dump(
-                    exclude_unset=True,
-                    mode="json",
-                ),
-                force=True,
+                previous_state=jsonable_encoder(previous_state),
+                new_state=jsonable_encoder(updates),
             )
 
         db.commit()

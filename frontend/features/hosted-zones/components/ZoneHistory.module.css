@@ -1,0 +1,6 @@
+.changed { display: inline-block; margin-inline-start: 7px; padding: 0 5px; border-radius: 3px; background: #e6edfb; color: #274589; font-size: 11px; }
+.value { padding: 4px 6px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.value[data-changed=true] { background: #f0f4fd; }
+.value dl, .value ul { margin: 0; }
+.value dd { margin-inline-start: 12px; }
+.value dt { font-weight: 600; }

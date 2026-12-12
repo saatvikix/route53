@@ -1,0 +1,5 @@
+.actions, .filters { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.actions { margin-block: 2px; }
+.filters > :first-child { flex: 1 1 240px; min-width: 0; }
+.recordValues { max-width: 360px; }
+.recordValues > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

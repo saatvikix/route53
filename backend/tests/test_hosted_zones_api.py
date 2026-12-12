@@ -105,6 +105,63 @@ class HostedZoneAPITests(unittest.TestCase):
         self.assertEqual(response.status_code, 201, response.text)
         return response.json()
 
+    def test_advanced_zone_automatically_records_history(self):
+        zone = self.create(tier="advanced")
+        self.assertTrue(zone["change_history_enabled"])
+        path = "/api/zones/" + zone["id"]
+        manual = self.client.patch(path, json={"change_history_enabled": False})
+        self.assertEqual(manual.status_code, 422, manual.text)
+        history = self.client.get(path + "/changes")
+        self.assertEqual(history.status_code, 200, history.text)
+        self.assertEqual(history.json()["items"][0]["action"], "CREATE")
+        self.assertEqual(history.json()["items"][0]["new_state"]["tier"], "advanced")
+
+    def test_tier_transitions_restrict_and_preserve_history(self):
+        path = "/api/zones/" + self.create()["id"]
+        self.assertEqual(self.client.get(path + "/changes").status_code, 403)
+        self.assertEqual(self.client.patch(path, json={"change_history_enabled": True}).status_code, 422)
+
+        upgrade = self.client.patch(path, json={"tier": "advanced"})
+        self.assertEqual(upgrade.status_code, 200, upgrade.text)
+        self.assertTrue(upgrade.json()["change_history_enabled"])
+        tag = self.client.post(path + "/tags", json={"key": "first", "value": "recorded"})
+        self.assertEqual(tag.status_code, 201, tag.text)
+        before = self.client.get(path + "/changes").json()["items"]
+        self.assertIn(tag.json()["id"], [item["resource_id"] for item in before])
+
+        downgrade = self.client.patch(path, json={"tier": "standard"})
+        self.assertEqual(downgrade.status_code, 200, downgrade.text)
+        self.assertFalse(downgrade.json()["change_history_enabled"])
+        self.assertEqual(self.client.get(path + "/changes").status_code, 403)
+        skipped = self.client.post(path + "/tags", json={"key": "second", "value": "not recorded"})
+        self.assertEqual(skipped.status_code, 201, skipped.text)
+
+        self.assertEqual(self.client.patch(path, json={"tier": "advanced"}).status_code, 200)
+        after = self.client.get(path + "/changes").json()["items"]
+        self.assertTrue({item["id"] for item in before}.issubset({item["id"] for item in after}))
+        self.assertNotIn(skipped.json()["id"], [item["resource_id"] for item in after])
+        self.assertEqual(len(after), len(before) + 1)
+
+    def test_existing_zones_use_tier_even_if_stored_history_flag_differs(self):
+        standard = self.create()["id"]
+        advanced = self.create("advanced.example", tier="advanced")["id"]
+        with self.sessions() as db:
+            db.get(HostedZone, standard).change_history_enabled = True
+            db.get(HostedZone, advanced).change_history_enabled = False
+            db.commit()
+
+        for id, enabled in ((standard, False), (advanced, True)):
+            path = "/api/zones/" + id
+            self.assertEqual(self.client.get(path).json()["change_history_enabled"], enabled)
+            history = self.client.get(path + "/changes")
+            self.assertEqual(history.status_code, 200 if enabled else 403, history.text)
+            tag = self.client.post(path + "/tags", json={"key": "legacy"})
+            self.assertEqual(tag.status_code, 201, tag.text)
+            if enabled:
+                self.assertIn(tag.json()["id"], [
+                    change["resource_id"] for change in self.client.get(path + "/changes").json()["items"]
+                ])
+
     def insert_record(self, zone_id):
         with self.sessions() as db:
             db.add(DNSRecord(hosted_zone_id=zone_id, record_name='www.example.com',
