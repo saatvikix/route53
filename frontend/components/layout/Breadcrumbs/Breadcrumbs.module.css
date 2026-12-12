@@ -1,0 +1,4 @@
+.crumbs { display: flex; align-items: center; gap: 10px; min-width: 0; overflow-x: auto; white-space: nowrap; }
+.crumbs i { color: #717171; margin-right: 10px; font-style: normal; }
+.crumbs a { color: inherit; text-underline-offset: 3px; }
+.crumbs strong { font-weight: 600; }

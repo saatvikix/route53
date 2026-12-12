@@ -1,0 +1,9 @@
+.footer { display: flex; align-items: center; gap: 16px; padding: 0 16px; min-height: 32px; background: #fafafa; border-top: 1px solid #ddd; font-size: 12px; }
+.footer button { border: 0; background: transparent; color: inherit; padding: 4px 0; }
+.footer button:hover { text-decoration: underline; }
+.footer small { font-size: inherit; }
+.legal { margin-left: auto; display: flex; align-items: center; gap: 20px; }
+.notice { inset: auto 12px 38px auto; margin: 0; max-width: 80vw; padding: 14px; border: 1px solid #ccc; }
+.notice p { margin: 4px 0; }
+@media(max-width: 940px) { .footer small { display: none; } }
+@media(max-width: 680px) { .footer { overflow-x: auto; white-space: nowrap; } }

@@ -1,0 +1,24 @@
+.bar { display: flex; align-items: center; gap: 2px; height: 50px; padding: 0 12px; background: #fafafa; color: #171717; }
+.bar button { background: transparent; color: inherit; border: 0; padding: 8px 12px; }
+.bar button:hover { background: #e9e9ea; }
+.brand { position: relative; margin-right: 10px; padding: 0 4px 6px; font: bold 24px/1 Arial, sans-serif; letter-spacing: -2px; color: #111; text-decoration: none; }
+.brand::after { content: ""; position: absolute; bottom: 2px; left: 2px; width: 34px; height: 8px; border-bottom: 3px solid #ff9900; border-radius: 50%; transform: rotate(4deg); }
+.search { position: relative; display: flex; gap: 8px; align-items: center; border: 1px solid #929292; border-radius: 5px; padding: 4px 10px; flex: 1; max-width: 540px; min-width: 0; }
+.search input { background: transparent; border: 0; min-width: 0; flex: 1; color: inherit; }
+.search input::placeholder { font-style: italic; }
+.utilities { display: flex; margin-left: auto; }
+.utilities > div, .region { border-left: 1px solid #ddd !important; }
+.account { display: grid; text-align: right; font-size: 12px; line-height: 16px; }
+.account strong { background: #e3e3e5; padding-inline: 4px; }
+.panel, .services, .results { box-sizing: border-box; background: white; color: #202020; padding: 20px; border: 1px solid #ccc; box-shadow: 0 6px 18px #0002; }
+.panel, .services { inset: 49px 12px auto auto; margin: 0; width: min(360px, calc(100vw - 24px)); }
+.services { inset: 49px auto auto 12px; }
+.panel h3, .services h3 { margin: 0 0 16px; }
+.panel hr { border: none; border-top: 1px solid #ddd; margin: 16px 0; }
+.panel p { margin: 6px 0 16px; }
+.stats { display: flex; justify-content: space-between; margin-bottom: 16px; color: #555; }
+.stats b { display: block; color: #222; }
+.results { position: absolute; top: 100%; left: 0; width: max-content; min-width: 100%; max-height: 45vh; overflow: auto; z-index: 5; display: grid; gap: 6px; }
+.search:not(:focus-within) .results { display: none; }
+@media(max-width: 900px) { .utilities, .spark { display: none; } .region { margin-left: auto; } }
+@media(max-width: 590px) { .bar { padding: 0 4px; } .bar button { padding: 5px; } .account strong { font-size: 0; } .account strong::after { content: "Demo Account ▾"; font-size: 12px; } .account span { display: none; } }
