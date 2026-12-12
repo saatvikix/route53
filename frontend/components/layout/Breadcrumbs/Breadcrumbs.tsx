@@ -12,9 +12,12 @@ export default function Breadcrumbs({ labels = {} }: { labels?: Record<string, s
     <Link href="/dashboard">Route 53</Link>
     {segments.map((segment, index) => {
       const href = "/" + segments.slice(0, index + 1).join("/");
+      if (segments[2] === "records" && index > 1 && index < segments.length - 1) return null;
       const label = (override?.href === href ? override.text : labels[href]) ??
         destinations.find(item => item.href === href)?.text ??
-        (href === "/hosted-zones/create" ? "Create hosted zone" : segments[0] === "hosted-zones" && index === 2 && segment === "edit" ? "Edit" : segment);
+        (href === "/hosted-zones/create" ? "Create hosted zone"
+          : segments[2] === "records" ? (segment === "create" ? "Create record" : "Edit record")
+          : segment === "edit" ? "Edit" : segment);
       return <span key={href}><i aria-hidden="true">/</i>{index === segments.length - 1
         ? <strong aria-current="page">{label}</strong> : <Link href={href}>{label}</Link>}</span>;
     })}

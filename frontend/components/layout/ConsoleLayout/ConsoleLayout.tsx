@@ -13,7 +13,8 @@ import styles from "./ConsoleLayout.module.css";
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState<boolean | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
-  const creating = usePathname() === "/hosted-zones/create";
+  const pathname = usePathname();
+  const creating = pathname === "/hosted-zones/create" || (pathname.includes("/records/") && pathname.endsWith("/create"));
   const sidebarOpen = creating ? createOpen : open;
   const setSidebar = creating ? setCreateOpen : setOpen;
   const toggle = () => setSidebar(!(sidebarOpen ?? window.matchMedia("(min-width: 761px)").matches));

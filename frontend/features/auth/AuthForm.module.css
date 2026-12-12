@@ -1,0 +1,6 @@
+.screen { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; background: #f3f5f8; }
+.screen header, .screen footer { padding: 18px 24px; }
+.screen header { font-size: 18px; }
+.screen footer { text-align: center; color: #505767; }
+.panel { width: min(440px, calc(100% - 32px)); margin: 8vh auto 40px; }
+.panel p { margin: 0; }

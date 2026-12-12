@@ -74,7 +74,7 @@ export default function HostedZoneForm({ zone }: { zone?: ZoneDetail }) {
         </SpaceBetween>}>
         <SpaceBetween size="l">
           <Container header={<Header variant="h2"
-            description="Configure how DNS traffic is routed for a domain and its subdomains.">Hosted zone configuration</Header>}>
+            description="A hosted zone is a container that holds information about how you want to route traffic for a domain, such as example.com, and its subdomains.">Hosted zone configuration</Header>}>
             <SpaceBetween size="m">
               {zone ? <ColumnLayout columns={3} variant="text-grid">
                 <div><Box variant="awsui-key-label">Hosted zone ID</Box>{zone.id}</div>
@@ -90,7 +90,7 @@ export default function HostedZoneForm({ zone }: { zone?: ZoneDetail }) {
                 <Textarea placeholder="This hosted zone is used for…" value={description} disabled={pending} onChange={({ detail }) => setDescription(detail.value.slice(0, 256))} />
               </FormField>
               {!zone && <>
-                <FormField label="Type" description="Choose where this zone should resolve DNS queries.">
+                <FormField label="Type" description="The type indicates whether you want to route traffic on the internet or in an Amazon VPC.">
                   <Tiles columns={2} value={type} onChange={({ detail }) => setType(detail.value as ZoneType)} items={[
                     { value: "public", label: "Public hosted zone", description: "Resolves DNS queries over the internet.", disabled: pending },
                     { value: "private", label: "Private hosted zone", description: "Intended for DNS queries within an Amazon VPC.", disabled: pending },
@@ -98,7 +98,7 @@ export default function HostedZoneForm({ zone }: { zone?: ZoneDetail }) {
                 </FormField>
                 {type === "private" && <Alert type="info">VPC associations are unavailable in this console.</Alert>}
               </>}
-              <div id="tier"><FormField label="Tier" description="Choose the tier for this hosted zone.">
+              <div id="tier"><FormField label="Tier" description="Choose the tier for this hosted zone. Advanced offers additional features to protect your hosted zone from risky changes">
                 <Tiles columns={2} value={tier} onChange={({ detail }) => setTier(detail.value as ZoneTier)} items={[
                   { value: "standard", label: "Standard", description: "Base tier for DNS management, with record protection and name server integrity checks in AWS.", disabled: pending },
                   { value: "advanced", label: "Advanced", description: "Adds deletion guardrails and extended change history in AWS.", disabled: pending },
@@ -122,7 +122,7 @@ export default function HostedZoneForm({ zone }: { zone?: ZoneDetail }) {
                   const id = nextTagId.current++;
                   setTags(current => [...current, { id, key: "", value: "" }]);
                 }}>Add tag</Button>
-                <Box color="text-body-secondary">Remaining tags: {maxTags - tags.length} of {maxTags}</Box>
+                <Box color="text-body-secondary">You can add upto {maxTags - tags.length} more tags</Box>
               </>}
             </SpaceBetween>
           </Container>

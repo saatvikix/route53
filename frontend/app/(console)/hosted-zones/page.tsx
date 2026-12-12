@@ -2,5 +2,6 @@ import HostedZonesTable from "@/features/hosted-zones/components/HostedZonesTabl
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ result?: string }> }) {
   const { result } = await searchParams;
-  return <HostedZonesTable deleted={result === "deleted"} />;
+  const deleted = result === "deleted";
+  return <HostedZonesTable key={deleted ? "after-delete" : "list"} deleted={deleted} />;
 }

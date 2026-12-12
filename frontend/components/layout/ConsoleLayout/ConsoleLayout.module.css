@@ -1,4 +1,4 @@
-.shell { height: 100dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; background: #f9f9f9; }
+.shell { height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; background: #f9f9f9; }
 .trail { display: flex; align-items: center; gap: 14px; min-height: 44px; padding: 0 12px; border-block: 1px solid #ddd; }
 .toggle { border: 0; border-radius: 4px; display: grid; place-items: center; width: 32px; height: 32px; background: #526ffa; color: white; flex-shrink: 0; }
 .workspace { position: relative; display: flex; min-height: 0; }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { subscribeToZoneChanges, zoneRevision } from "./api";
+import { subscribeToZoneChanges, zoneRevision } from "@/lib/api";
 
 const initialRevision = () => 0;
 
