@@ -11,7 +11,10 @@ from app.modules.dns_records.schemas import (
     RecordProtectionUpdate,
 )
 from app.modules.tags.schemas import TagCreate
-from app.modules.auth.schemas import LoginRequest
+from app.modules.auth.schemas import (
+    LoginRequest,
+    SignupRequest,
+)
 
 
 class TestSchemas(unittest.TestCase):
@@ -155,6 +158,73 @@ class TestSchemas(unittest.TestCase):
     def test_empty_login(self):
         with self.assertRaises(ValidationError):
             LoginRequest(account_name="   ")
+
+    def test_valid_login(self):
+
+        login = LoginRequest(
+            email="USER@EXAMPLE.COM",
+            password="TestPassword123!",
+        )
+
+        self.assertEqual(
+            login.email,
+            "user@example.com",
+        )
+
+        self.assertEqual(
+            login.password,
+            "TestPassword123!",
+        )
+
+
+    def test_invalid_login_email(self):
+
+        with self.assertRaises(ValidationError):
+
+            LoginRequest(
+                email="invalid-email",
+                password="TestPassword123!",
+            )
+
+
+    def test_empty_password(self):
+
+        with self.assertRaises(ValidationError):
+
+            LoginRequest(
+                email="user@example.com",
+                password="",
+            )
+
+
+    def test_valid_signup(self):
+
+        user = SignupRequest(
+            email="USER@EXAMPLE.COM",
+            account_name=" Example Account ",
+            password="TestPassword123!",
+        )
+
+        self.assertEqual(
+            user.email,
+            "user@example.com",
+        )
+
+        self.assertEqual(
+            user.account_name,
+            "Example Account",
+        )
+
+
+    def test_short_signup_password(self):
+
+        with self.assertRaises(ValidationError):
+
+            SignupRequest(
+                email="user@example.com",
+                account_name="Example Account",
+                password="123",
+            )
 
 
 if __name__ == "__main__":

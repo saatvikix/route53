@@ -1,5 +1,5 @@
+
 from fastapi import Depends, HTTPException, Request
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import SessionLocal
@@ -10,6 +10,7 @@ DEMO_ACCOUNT_ID = "123456789012"
 
 
 def get_db():
+
     db = SessionLocal()
 
     try:
@@ -26,19 +27,16 @@ def get_current_user(
     user_id = request.session.get("user_id")
 
     if not user_id:
+
         raise HTTPException(
             status_code=401,
             detail="Not authenticated",
         )
 
-    user = db.scalar(
-        select(User).where(
-            User.id == user_id,
-            User.account_id == DEMO_ACCOUNT_ID,
-        )
-    )
+    user = db.get(User, user_id)
 
     if user is None:
+
         request.session.clear()
 
         raise HTTPException(

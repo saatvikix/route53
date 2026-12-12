@@ -13,6 +13,7 @@ from app.modules.auth.models import User
 from app.modules.auth import service
 
 from app.modules.auth.schemas import (
+    SignupRequest,
     LoginRequest,
     LoginResponse,
     UserResponse,
@@ -23,6 +24,21 @@ router = APIRouter(
     prefix="/api/auth",
     tags=["Authentication"],
 )
+
+
+@router.post(
+    "/signup",
+    response_model=UserResponse,
+    status_code=201,
+)
+def signup(
+    data: SignupRequest,
+    db: Session = Depends(get_db),
+):
+
+    user = service.signup(db, data)
+
+    return service.serialize_user(user)
 
 
 @router.post(
@@ -38,6 +54,7 @@ def login(
     user = service.login(db, data)
 
     request.session.clear()
+
     request.session["user_id"] = user.id
 
     return LoginResponse(

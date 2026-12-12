@@ -1,4 +1,5 @@
 import tempfile
+import os
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -18,31 +19,78 @@ from app.modules.tags.models import HostedZoneTag
 
 
 class HostedZoneAPITests(unittest.TestCase):
+    
     def setUp(self):
+
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        self.url = 'sqlite:///' + (Path(self.tmp.name) / 'test.db').as_posix()
+
+        self.url = 'sqlite:///' + (
+            Path(self.tmp.name) / 'test.db'
+        ).as_posix()
+
         self.engine = make_engine(self.url)
         self.addCleanup(self.engine.dispose)
-        self.sessions = sessionmaker(bind=self.engine, expire_on_commit=False)
-        # Redirect lifespan and request sessions before entering the client.
+
+        self.sessions = sessionmaker(
+            bind=self.engine,
+            expire_on_commit=False,
+        )
+
+        # Configure the seed account for testing only.
+        env_patch = patch.dict(
+            os.environ,
+            {
+                "SEED_ACCOUNT_EMAIL": "test@example.com",
+                "SEED_ACCOUNT_PASSWORD": "TestPassword123!",
+            },
+        )
+
+        env_patch.start()
+        self.addCleanup(env_patch.stop)
+
+        # Redirect application database connections
+        # to the temporary test database.
         for target, value in (
             ('app.main.engine', self.engine),
-            ('app.main.init_db', lambda: init_db(self.engine)),
-            ('app.core.seed.SessionLocal', self.sessions),
-            ('app.core.dependencies.SessionLocal', self.sessions),
+
+            (
+                'app.main.init_db',
+                lambda: init_db(self.engine),
+            ),
+
+            (
+                'app.core.seed.SessionLocal',
+                self.sessions,
+            ),
+
+            (
+                'app.core.dependencies.SessionLocal',
+                self.sessions,
+            ),
         ):
+
             p = patch(target, value)
             p.start()
             self.addCleanup(p.stop)
-        self.client = TestClient(app)
-        self.client.__enter__()
-        self.addCleanup(self.client.__exit__, None, None, None)
 
+        self.client = TestClient(app)
+
+        self.client.__enter__()
+
+        self.addCleanup(
+            self.client.__exit__,
+            None,
+            None,
+            None,
+        )
+
+        # Authenticate with the seeded test account.
         response = self.client.post(
             "/api/auth/login",
             json={
-                "account_name": "Demo Account"
+                "email": "test@example.com",
+                "password": "TestPassword123!",
             },
         )
 
@@ -63,12 +111,27 @@ class HostedZoneAPITests(unittest.TestCase):
                              record_type='A', values=['192.0.2.1']))
             db.commit()
 
+    
     def other_zone(self):
+
         with self.sessions() as db:
-            zone = HostedZone(user=User(account_id='999999999999', account_name='Other'),
-                              domain_name='other.example', zone_type='private')
+
+            other_user = User(
+                account_id='999999999999',
+                account_name='Other',
+                email='other@example.com',
+                password_hash='test-hash',
+            )
+
+            zone = HostedZone(
+                user=other_user,
+                domain_name='other.example',
+                zone_type='private',
+            )
+
             db.add(zone)
             db.commit()
+
             return zone.id
 
     def test_create_persists_fields_defaults_and_tags(self):
